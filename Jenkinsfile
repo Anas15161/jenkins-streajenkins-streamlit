@@ -92,8 +92,13 @@ pipeline {
             steps {
                 sh '''
                     PROXY_ARGS=""
-                    if getent hosts http.docker.internal >/dev/null 2>&1; then
-                        PROXY_ARGS="--build-arg http_proxy=http://http.docker.internal:3128 --build-arg https_proxy=http://http.docker.internal:3128"
+                    DOCKER_HTTP_PROXY=$(docker info --format '{{.HTTPProxy}}' 2>/dev/null || true)
+                    if [ -n "$DOCKER_HTTP_PROXY" ]; then
+                        case "$DOCKER_HTTP_PROXY" in
+                            http://*|https://*) ;;
+                            *) DOCKER_HTTP_PROXY="http://$DOCKER_HTTP_PROXY" ;;
+                        esac
+                        PROXY_ARGS="--build-arg http_proxy=$DOCKER_HTTP_PROXY --build-arg https_proxy=$DOCKER_HTTP_PROXY"
                     fi
                     docker build $PROXY_ARGS -t "$IMAGE_NAME:$BUILD_NUMBER" -t "$IMAGE_NAME:latest" .
 
