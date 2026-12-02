@@ -91,7 +91,11 @@ pipeline {
         stage('Deploy') {
             steps {
                 sh '''
-                    docker build -t "$IMAGE_NAME:$BUILD_NUMBER" -t "$IMAGE_NAME:latest" .
+                    PROXY_ARGS=""
+                    if getent hosts http.docker.internal >/dev/null 2>&1; then
+                        PROXY_ARGS="--build-arg http_proxy=http://http.docker.internal:3128 --build-arg https_proxy=http://http.docker.internal:3128"
+                    fi
+                    docker build $PROXY_ARGS -t "$IMAGE_NAME:$BUILD_NUMBER" -t "$IMAGE_NAME:latest" .
 
                     # Remplacer l'ancien conteneur s'il existe
                     docker rm -f "$CONTAINER" 2>/dev/null || true
